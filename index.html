@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>A Surprise for Kozo</title>
+    <style>
+        /* --- Core Styles & Setup --- */
+        @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Poppins:wght@400;600&display=swap');
+
+        :root {
+            --pink-light: #ff9a9e;
+            --pink-dark: #fecfef;
+            --gold: #FFD700;
+            --white: #ffffff;
+            --text-dark: #5b3e3e;
+            --heart-color: #ff4757;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, var(--pink-light) 0%, var(--pink-dark) 100%);
+            overflow: hidden;
+            color: var(--text-dark);
+            -webkit-user-select: none; /* Safari */
+            -ms-user-select: none; /* IE 10+ */
+            user-select: none; /* Standard syntax */
+        }
+        
+        #particle-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+        
+        .visually-hidden {
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+
+        .app-container {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            text-align: center;
+            z-index: 1;
+            transition: opacity 0.5s ease-out;
+        }
+
+        /* --- Welcome Screen --- */
+        #welcome-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            animation: popInScreen 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes popInScreen {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .welcome-title {
+            font-family: 'Dancing Script', cursive;
+            font-size: clamp(2.5rem, 8vw, 4rem);
+            color: var(--white);
+            text-shadow: 2px 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .welcome-subtitle {
+            font-size: clamp(1rem, 4vw, 1.2rem);
+            margin-top: 10px;
+            color: var(--text-dark);
+        }
+
+        #start-button {
+            margin-top: 40px;
+            padding: 15px 35px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            background: var(--white);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        #start-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+        }
+
+        /* --- Game Area --- */
+        #game-area {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        #game-info {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 90%;
+        }
+
+        #counter {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--white);
+            background: rgba(0,0,0,0.1);
+            padding: 10px 20px;
+            border-radius: 20px;
+        }
+        
+        #feedback-text {
+            margin-top: 15px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--white);
+            text-shadow: 1px 1px 4px rgba(0,0,0,0.3);
+            height: 30px; /* Reserve space */
+            transition: opacity 0.3s ease;
+        }
+        
+        #heart-container {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            will-change: transform;
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        #heart-container.caught {
+             animation: popAndShrink 0.4s ease-out forwards;
+        }
+        
+        @keyframes popAndShrink {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(0); }
+        }
+
+        #heart {
+            width: 100%;
+            height: 100%;
+            font-size: 60px;
+            line-height: 80px;
+            text-align: center;
+            color: var(--heart-color);
+            animation: pulse 2s infinite;
+            filter: drop-shadow(0 0 15px var(--heart-color));
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+
+        /* --- Music Controls --- */
+        #music-controls {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.5);
+            padding: 8px;
+            border-radius: 50px;
+            z-index: 100;
+            transition: opacity 0.5s ease-out;
+        }
+
+        #play-pause-btn, #volume-slider {
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+        
+        #play-pause-btn { width: 30px; height: 30px; padding: 0; margin-right: 5px; }
+        #play-pause-btn svg { width: 100%; height: 100%; fill: var(--text-dark); }
+        #volume-slider { -webkit-appearance: none; appearance: none; width: 80px; height: 5px; background: rgba(91, 62, 62, 0.3); outline: none; border-radius: 3px; }
+        #volume-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 15px; height: 15px; background: var(--white); border-radius: 50%; border: 2px solid var(--text-dark); }
+
+        /* --- Letter Modal --- */
+        #letter-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+        
+        #letter-modal.visible { opacity: 1; pointer-events: auto; }
+
+        .modal-content {
+            background: var(--white);
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 90%;
+            width: 600px;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transform: scale(0.9);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        #letter-modal.visible .modal-content { transform: scale(1); }
+        .modal-title { font-family: 'Dancing Script', cursive; font-size: 2.5rem; text-align: center; color: var(--pink-light); margin-bottom: 15px; }
+        .letter-body { flex-grow: 1; overflow-y: auto; line-height: 1.8; padding-right: 10px; padding-bottom: 20px; }
+        #voice-player { margin-top: 20px; text-align: center; }
+        #voice-player p { font-weight: 600; margin-bottom: 10px; }
+
+    </style>
+</head>
+<body>
+    
+    <canvas id="particle-canvas"></canvas>
+
+    <div class="app-container">
+        <!-- Welcome Screen -->
+        <div id="welcome-screen">
+            <h1 class="welcome-title">My Dearest Kozo,</h1>
+            <p class="welcome-subtitle">a message from my heart is waiting for you.</p>
+            <button id="start-button">Click here to begin</button>
+        </div>
+
+        <!-- Game Area -->
+        <div id="game-area" class="hidden">
+            <div id="game-info">
+                <div id="counter">Hearts Caught: 0 / 5</div>
+                <div id="feedback-text"></div>
+            </div>
+            <div id="heart-container">
+                <div id="heart">❤️</div>
+            </div>
+        </div>
+
+        <!-- Music Controls -->
+        <div id="music-controls" class="hidden">
+            <button id="play-pause-btn" aria-label="Play or Pause Music"></button>
+            <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0.5" aria-label="Volume">
+        </div>
+
+        <!-- Letter Modal -->
+        <div id="letter-modal">
+            <div class="modal-content">
+                <h2 class="modal-title">A Letter For You</h2>
+                <div id="voice-player">
+                    <p>Listen to me read it to you</p>
+                    <audio id="voice-letter" controls></audio>
+                </div>
+                <div class="letter-body">
+                    
+                    <!-- ================================== -->
+                    <!-- 1. CUSTOMIZE YOUR LETTER HERE      -->
+                    <!-- ================================== -->
+                    <p>
+                        My love,
+                        <br><br>
+                        If you're reading this, it means you've successfully navigated the little game I made for you. It's just a small, silly thing, but I wanted to create something special, just for you, to show you a fraction of how much you mean to me.
+                        <br><br>
+                        Every day with you feels like finding the magical flower or catching the floating heart. It's exciting, it's joyful, and it always leads to something wonderful. You've brought so much light and color into my life, and I find myself smiling for no reason at all, just because I was thinking of you.
+                        <br><br>
+                        Thank you for being you. Thank you for your kindness, your laughter, your strength, and for all the little moments we share that have become the most important parts of my day.
+                        <br><br>
+                        This is just a small token for today, but my heart is yours always.
+                        <br><br>
+                        With all my love,
+                        <br><br>
+                        [Your Name]
+                    </p>
+
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ================================================================== -->
+    <!-- 2. CUSTOMIZE YOUR AUDIO FILES HERE                                   -->
+    <!-- ================================================================== -->
+    <!-- IMPORTANT: Replace the text BETWEEN the comma and the final quote. -->
+    <!-- For example: src="data:audio/mp3;base64,REPLACE_THIS_PART_ONLY"    -->
+    <!-- ================================================================== -->
+    <audio id="bg-music" loop src="data:audio/mp3;base64,PLACEHOLDER_MUSIC"></audio>
+    <audio id="voice-letter-source" src="data:audio/mp3;base64,PLACEHOLDER_VOICE"></audio>
+
+    <script>
+        'use strict';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- DOM Elements ---
+            const welcomeScreen = document.getElementById('welcome-screen');
+            const startButton = document.getElementById('start-button');
+            const gameArea = document.getElementById('game-area');
+            const counterDisplay = document.getElementById('counter');
+            const feedbackText = document.getElementById('feedback-text');
+            const heartContainer = document.getElementById('heart-container');
+            const musicControls = document.getElementById('music-controls');
+            const playPauseBtn = document.getElementById('play-pause-btn');
+            const volumeSlider = document.getElementById('volume-slider');
+            const letterModal = document.getElementById('letter-modal');
+            const voicePlayerContainer = document.getElementById('voice-player');
+            const voiceLetterSource = document.getElementById('voice-letter-source');
+            const voiceLetterPlayer = document.getElementById('voice-letter');
+            const bgMusic = document.getElementById('bg-music');
+            
+            // --- SVG Icons ---
+            const playIcon = `<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>`;
+            const pauseIcon = `<svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`;
+
+            // --- Game State & Config ---
+            let catchCount = 0;
+            const requiredCatches = 5;
+            let musicPlaying = false;
+            let feedbackTimeout;
+            let gameRunning = false;
+            let x, y, vx, vy;
+            let baseSpeed = 1.5;
+
+            // --- 3. CUSTOMIZE YOUR TEXT PHRASES HERE (Optional) ---
+            const catchPhrases = [
+                "already? goooood job baby!!", // 1st heart
+                "waow babesss off to a flying start!!!", // 2nd heart
+                "you're already half way there my girl, keep it up", // 3rd heart
+                "just one more baby, you can do it" // 4th heart
+            ];
+            const missPhrases = [
+                "oopsiee", 
+                "nahhhhh", 
+                "my heart is playing had to get lmao", 
+                "are you even trying babes", 
+                "maybe it's not your day today baby"
+            ];
+
+            function init() {
+                playPauseBtn.innerHTML = playIcon;
+                letterModal.classList.add('hidden');
+                
+                if (voiceLetterSource.src && !voiceLetterSource.src.endsWith('PLACEHOLDER_VOICE')) {
+                    voiceLetterPlayer.src = voiceLetterSource.src;
+                } else {
+                    voicePlayerContainer.classList.add('hidden');
+                }
+                
+                if (!bgMusic.src || bgMusic.src.endsWith('PLACEHOLDER_MUSIC')) {
+                    musicControls.classList.add('hidden');
+                }
+
+
+                startButton.addEventListener('click', startGame);
+                heartContainer.addEventListener('click', catchHeart);
+                gameArea.addEventListener('click', handleMiss);
+                playPauseBtn.addEventListener('click', toggleMusic);
+                volumeSlider.addEventListener('input', (e) => {
+                    bgMusic.volume = e.target.value;
+                });
+                
+                initParticleAnimation();
+            }
+
+            function startGame() {
+                welcomeScreen.classList.add('hidden');
+                gameArea.classList.remove('hidden');
+                gameRunning = true;
+                
+                if (bgMusic.src && !bgMusic.src.endsWith('PLACEHOLDER_MUSIC')) {
+                    musicControls.classList.remove('hidden');
+                    bgMusic.volume = volumeSlider.value;
+                    bgMusic.play().then(() => {
+                        musicPlaying = true;
+                        playPauseBtn.innerHTML = pauseIcon;
+                    }).catch(e => console.log("Music autoplay blocked by browser."));
+                }
+                
+                x = window.innerWidth / 2;
+                y = window.innerHeight / 2;
+                const angle = Math.random() * 2 * Math.PI;
+                vx = Math.cos(angle) * baseSpeed;
+                vy = Math.sin(angle) * baseSpeed;
+
+                updateCounter();
+                requestAnimationFrame(gameLoop);
+            }
+
+            function gameLoop() {
+                if (!gameRunning) return;
+                x += vx;
+                y += vy;
+                const rect = heartContainer.getBoundingClientRect();
+                if (x < 0 || x > window.innerWidth - rect.width) {
+                    vx *= -1;
+                    x = Math.max(0, Math.min(x, window.innerWidth - rect.width));
+                }
+                if (y < 0 || y > window.innerHeight - rect.height) {
+                    vy *= -1;
+                    y = Math.max(0, Math.min(y, window.innerHeight - rect.height));
+                }
+                heartContainer.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+                requestAnimationFrame(gameLoop);
+            }
+
+            function toggleMusic() {
+                if (!bgMusic.src || bgMusic.src.endsWith('PLACEHOLDER_MUSIC')) return;
+                
+                musicPlaying = !musicPlaying;
+                if (musicPlaying) {
+                    bgMusic.play();
+                    playPauseBtn.innerHTML = pauseIcon;
+                } else {
+                    bgMusic.pause();
+                    playPauseBtn.innerHTML = playIcon;
+                }
+            }
+            
+            function updateCounter() {
+                counterDisplay.textContent = `Hearts Caught: ${catchCount} / ${requiredCatches}`;
+            }
+
+            function showFeedback(messages, isCatch = false) {
+                clearTimeout(feedbackTimeout);
+                let message;
+                if (isCatch) {
+                    message = messages[catchCount]; 
+                } else {
+                    message = messages[Math.floor(Math.random() * messages.length)];
+                }
+                feedbackText.textContent = message;
+                feedbackText.style.opacity = 1;
+                feedbackTimeout = setTimeout(() => { feedbackText.style.opacity = 0; }, 2500);
+            }
+
+            function handleMiss(event) {
+                if (gameRunning && event.target !== heartContainer && !heartContainer.contains(event.target)) {
+                    showFeedback(missPhrases, false);
+                }
+            }
+
+            function catchHeart(event) {
+                event.stopPropagation();
+                if (!gameRunning) return;
+
+                const isFakeMiss = (catchCount === 1 || catchCount === 3) && Math.random() < 0.33;
+                if (isFakeMiss) {
+                    showFeedback(missPhrases, false);
+                    return;
+                }
+
+                heartContainer.classList.add('caught');
+
+                setTimeout(() => {
+                    showFeedback(catchPhrases, true);
+                    catchCount++;
+                    updateCounter();
+
+                    if (catchCount >= requiredCatches) {
+                        gameRunning = false;
+                        heartContainer.style.display = 'none';
+                        feedbackText.textContent = "just kidding, my heart was already yours from the beginning Arianem.";
+                        setTimeout(showLetter, 3000);
+                    } else {
+                        const speedMultiplier = 1 + (catchCount * 0.5);
+                        const angle = Math.random() * 2 * Math.PI;
+                        vx = Math.cos(angle) * baseSpeed * speedMultiplier;
+                        vy = Math.sin(angle) * baseSpeed * speedMultiplier;
+                        x = Math.random() * (window.innerWidth - 80);
+                        y = Math.random() * (window.innerHeight - 80);
+                        
+                        heartContainer.classList.remove('caught');
+                    }
+                }, 400);
+            }
+
+            function showLetter() {
+                gameArea.classList.add('hidden');
+                letterModal.classList.remove('hidden');
+                letterModal.classList.add('visible');
+                
+                if (musicPlaying) {
+                    let currentVolume = bgMusic.volume;
+                    const fadeOutInterval = setInterval(() => {
+                        currentVolume -= 0.05;
+                        if (currentVolume > 0.05) {
+                            bgMusic.volume = currentVolume;
+                        } else {
+                            bgMusic.pause();
+                            clearInterval(fadeOutInterval);
+                        }
+                    }, 50);
+                }
+            }
+            
+            // --- Interactive Particle Background ---
+            function initParticleAnimation() {
+                const canvas = document.getElementById('particle-canvas');
+                const ctx = canvas.getContext('2d');
+                let particles = [];
+                let mouse = { x: null, y: null, radius: 150 };
+
+                function resizeCanvas() {
+                    canvas.width = window.innerWidth;
+                    canvas.height = window.innerHeight;
+                }
+                resizeCanvas();
+                window.addEventListener('resize', resizeCanvas);
+
+                window.addEventListener('mousemove', (event) => {
+                    mouse.x = event.x;
+                    mouse.y = event.y;
+                });
+                window.addEventListener('mouseout', () => { mouse.x = null; mouse.y = null; });
+                 window.addEventListener('touchmove', (event) => {
+                    if (event.touches.length > 0) {
+                        mouse.x = event.touches[0].clientX;
+                        mouse.y = event.touches[0].clientY;
+                    }
+                }, { passive: false });
+                window.addEventListener('touchend', () => { mouse.x = null; mouse.y = null; });
+
+
+                class Particle {
+                    constructor() {
+                        this.x = Math.random() * canvas.width;
+                        this.y = canvas.height + Math.random() * 100;
+                        this.size = Math.random() * 12 + 1;
+                        this.speedY = Math.random() * 1 + 0.5;
+                        this.character = '♥';
+                    }
+                    update() {
+                        this.y -= this.speedY;
+                        if (this.y < -50) {
+                            this.y = canvas.height + 50;
+                            this.x = Math.random() * canvas.width;
+                        }
+                        if (mouse.x) {
+                            let dx = this.x - mouse.x;
+                            let dy = this.y - mouse.y;
+                            let distance = Math.sqrt(dx * dx + dy * dy);
+                            if (distance < mouse.radius) {
+                                this.x += dx / distance * 3;
+                                this.y += dy / distance * 3;
+                            }
+                        }
+                    }
+                    draw() {
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                        ctx.font = `${this.size}px sans-serif`;
+                        ctx.fillText(this.character, this.x, this.y);
+                    }
+                }
+
+                function createParticles() {
+                    for (let i = 0; i < 30; i++) {
+                        particles.push(new Particle());
+                    }
+                }
+                createParticles();
+
+                function animateParticles() {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    for (let i = 0; i < particles.length; i++) {
+                        particles[i].update();
+                        particles[i].draw();
+                    }
+                    requestAnimationFrame(animateParticles);
+                }
+                animateParticles();
+            }
+
+            init();
+        });
+    </script>
+
+</body>
+</html>
